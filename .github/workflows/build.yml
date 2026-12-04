@@ -1,4 +1,4 @@
-name: Build LobbySetup
+name: Build Lobby
 
 on:
   workflow_dispatch:
@@ -22,10 +22,8 @@ jobs:
       - name: Install dependencies
         run: pip install -r app/requirements.txt pyinstaller
 
-      - name: Insert public key
-        env:
-          KEY: ${{ secrets.LOBBY_PUBLIC_KEY }}
-        run: python inject_key.py
+      - name: Check the license lock is in the app
+        run: python check_key.py
 
       - name: Download htmx for offline use
         run: python app/tools/fetch_htmx.py
@@ -45,7 +43,15 @@ jobs:
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.0.0 installer.iss
 
+      - name: Build key generator
+        run: pyinstaller --noconfirm --onefile --noconsole --name KeyGenerator --paths vendor --distpath dist-keygen --workpath build-keygen vendor/LicenseMaker.py
+
       - uses: actions/upload-artifact@v4
         with:
           name: LobbySetup
           path: Lobby-Production/output/LobbySetup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KeyGenerator
+          path: Lobby-Production/dist-keygen/KeyGenerator.exe

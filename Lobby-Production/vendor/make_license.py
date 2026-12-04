@@ -4,11 +4,11 @@ Examples:
   python make_license.py 4F2A9-C81D3-77B0E-12A94 --name "Cafe"                 (lifetime key)
   python make_license.py 4F2A9-C81D3-77B0E-12A94 --name "Trial" --days 7       (trial key)
   python make_license.py 4F2A9-C81D3-77B0E-12A94 --name "Test" --days -1       (already expired, for testing)"""
-import argparse, base64, csv, datetime, hashlib, json, re
+import argparse, base64, csv, datetime, hashlib, json, re, sys
 from pathlib import Path
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 KEY, REG = HERE / "vendor_private.pem", HERE / "license_register.csv"
 MID = re.compile(r"^[0-9A-F]{5}(-[0-9A-F]{5}){3}$")
 b64 = lambda x: base64.urlsafe_b64encode(x).decode().rstrip("=")
