@@ -1,0 +1,6 @@
+{% extends "core/base.html" %}{% block title %}Activate{% endblock %}{% block content %}
+<div class="panel" style="max-width:560px;margin:7vh auto;display:grid;gap:16px"><div><h1>Activate {{ brand }}</h1><p class="sub">{{ msg }}</p></div>
+<ol class="muted" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Copy this computer's ID below.</li><li>Send it to your vendor.</li><li>Paste the license key they send back, then tap Activate.</li></ol>
+<div class="field"><label>This computer's ID</label><div class="row"><input id="mid" readonly value="{{ mid }}" class="num" style="font-size:16px"><button type="button" style="flex:0 0 auto" onclick="navigator.clipboard.writeText(mid.value);toast('ID copied')">Copy</button></div></div>
+<form method="post" style="display:grid;gap:10px">{% csrf_token %}<div class="field"><label>License key</label><textarea name="license" required placeholder="Paste the whole key here"></textarea></div><button class="primary">Activate</button></form>
+<p class="muted" style="margin:0">A key works on this computer only. Moving the software to another PC needs a new key.</p></div>{% endblock %}

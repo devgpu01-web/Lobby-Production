@@ -1,0 +1,49 @@
+{% extends "core/base.html" %}{% block title %}Stations{% endblock %}{% block content %}
+<div class="toolbar"><div><h1>Stations</h1><p class="sub">Tap Start on a free station. Add snacks while they play. Check out when they finish.</p></div><span id="clock" class="muted num"></span></div>
+<div class="inline" id="zf" style="margin-bottom:16px"><button type="button" class="chip on" data-z="" style="flex:0 0 auto">All</button>{% for z in zones %}{% if z.stations %}<button type="button" class="chip" data-z="{{ z.kind }}" style="flex:0 0 auto">{{ z.label }}</button>{% endif %}{% endfor %}</div>
+<div id="stage"><div id="grid" hx-get="{% url 'grid' %}" hx-trigger="every 15s [!document.querySelector('dialog[open]')], refresh from:body" hx-swap="innerHTML">{% include "core/_grid.html" %}</div></div>
+
+<datalist id="gamers">{% for g in gamer_list %}<option value="{{ g.phone }}" label="{{ g.display }}">{% endfor %}</datalist>
+
+<dialog id="startd" class="drawer"><form id="startform" autocomplete="off">
+<div class="dh"><h2 id="sttitle">Start</h2><button type="button" class="x" onclick="startd.close()" aria-label="Close">✕</button></div>
+<div class="field"><label>Players (sets the hourly rate)</label><div class="seg" id="stplayers"></div></div>
+<div class="field"><label>Mode</label><div class="seg"><label><input type="radio" name="mode" value="FIXED" checked><span>Fixed time</span></label><label><input type="radio" name="mode" value="OPEN"><span>Open stopwatch</span></label></div></div>
+<div class="field" id="lenf"><label>Length</label><div class="seg"><label><input type="radio" name="minutes" value="30"><span>30m</span></label><label><input type="radio" name="minutes" value="60" checked><span>1h</span></label><label><input type="radio" name="minutes" value="90"><span>1.5h</span></label><label><input type="radio" name="minutes" value="120"><span>2h</span></label></div></div>
+<div class="field"><label>Gamer (optional, saves them for follow-up)</label><div class="row"><input name="phone" list="gamers" placeholder="Mobile number" inputmode="numeric" maxlength="10"><input name="name" placeholder="Name"></div></div>
+<div class="bill"><span class="muted" id="stest"></span></div>
+<button class="primary">Start session</button></form></dialog>
+
+<dialog id="snd" class="drawer"><div class="stack"><div class="dh"><h2 id="sntitle">Add snacks</h2><button type="button" class="x" onclick="snd.close()" aria-label="Close">✕</button></div>
+<div class="tiles">{% for i in snacks %}<button type="button" class="tile" data-item="{{ i.pk }}" data-name="{{ i.name }}" onclick="addSnack(this)">{{ i.name }}<small>₹{{ i.price|floatformat:"-2" }}</small></button>{% endfor %}</div>
+<p class="muted" id="snlog">Tap an item to add one. Tap again for more.</p><button class="primary" onclick="snd.close()">Done</button></div></dialog>
+
+<dialog id="pin"><form id="pinform"><h2>Owner PIN required</h2><p class="sub" style="margin-bottom:14px">Cancelling a running timer is logged in the audit trail.</p>
+<div style="display:grid;gap:10px"><input name="pin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="4-digit PIN" autocomplete="off" required>
+<input name="reason" placeholder="Reason for cancelling" required><div class="row"><button type="button" onclick="pin.close()">Keep session</button><button class="primary">Cancel session</button></div></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id), csrf=()=>JSON.parse(document.body.getAttribute('hx-headers'))['X-CSRFToken'];
+async function post(url,data){try{const r=await fetch(url,{method:'POST',headers:{'X-CSRFToken':csrf(),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)});
+  if(!r.ok){toast((await r.text()).slice(0,120)||'Something went wrong');return false}htmx.trigger(document.body,'refresh');return true}catch(e){toast("Can't reach the server");return false}}
+// zone filter + clock
+$('zf').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;$('zf').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));$('stage').dataset.zone=b.dataset.z});
+const tickClock=()=>$('clock').textContent=new Date().toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});tickClock();setInterval(tickClock,30000);
+// start drawer
+let R={},startUrl='';
+function est(){const f=$('startform'),open=f.mode.value==='OPEN',rate=+R[f.players.value]||0;$('lenf').hidden=open;
+  $('stest').textContent=open?`₹${rate}/hr · billed by the minute`:`Estimate ₹${(rate*(+f.minutes.value)/60).toFixed(0)} for ${f.minutes.value} min`}
+function openStart(b){startUrl=b.dataset.url;R=Object.fromEntries(b.dataset.rates.split(',').filter(Boolean).map(x=>x.split(':')));$('sttitle').textContent='Start '+b.dataset.code;
+  $('stplayers').innerHTML=Object.keys(R).map((p,i)=>`<label><input type="radio" name="players" value="${p}" ${i?'':'checked'}><span>${p}P<small>₹${R[p]}</small></span></label>`).join('');
+  $('startform').reset();$('startform').players.value=Object.keys(R)[0];est();$('startd').showModal()}
+$('startform').addEventListener('change',est);
+$('startform').addEventListener('submit',async e=>{e.preventDefault();if(await post(startUrl,new FormData($('startform')))){$('startd').close();toast($('sttitle').textContent.replace('Start ','')+' started')}});
+document.addEventListener('input',e=>{if(e.target.name==='phone'){const o=[...$('gamers').options].find(o=>o.value===e.target.value),n=e.target.form&&e.target.form.querySelector('[name=name]');if(o&&n&&!n.value)n.value=o.label}});
+// snack drawer
+let snackUrl='',added={};
+function openSnacks(u,code){snackUrl=u;added={};$('sntitle').textContent='Add to '+code;$('snlog').textContent='Tap an item to add one. Tap again for more.';$('snd').showModal()}
+async function addSnack(b){if(await post(snackUrl,{item:b.dataset.item,qty:1})){added[b.dataset.name]=(added[b.dataset.name]||0)+1;$('snlog').textContent='Added: '+Object.entries(added).map(([k,v])=>k+' ×'+v).join(', ')}}
+// cancel with PIN
+let pinUrl='';function askPin(u){pinUrl=u;$('pinform').reset();$('pin').showModal()}
+$('pinform').addEventListener('submit',async e=>{e.preventDefault();if(await post(pinUrl,new FormData($('pinform')))){$('pin').close();toast('Session cancelled and logged')}});
+</script>
+{% endblock %}

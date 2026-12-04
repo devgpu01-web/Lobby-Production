@@ -1,0 +1,10 @@
+LOBBY PRODUCTION KIT
+
+1. Install on YOUR Windows PC (once): Python 3.12 (tick "Add python.exe to PATH") and Inno Setup 6 (free).
+2. Double-click BUILD.bat. Wait. Your installer appears in the output folder as LobbySetup.exe.
+3. To make a key for a customer: double-click MAKE-A-KEY.bat.
+
+Read Lobby-Complete-Guide.pdf for every step, the key types and the test checklist.
+
+SECRET: the vendor folder (vendor_private.pem) never leaves your PC. Customers get ONLY output\LobbySetup.exe.
+KEEP: app\core\migrations\ (never delete it; future updates depend on it).

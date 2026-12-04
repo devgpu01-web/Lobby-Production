@@ -1,0 +1,27 @@
+<div class="kpis">
+<div class="kpi ok"><i></i><b class="num">{{ stats.free }}</b><span>Free</span></div>
+<div class="kpi run"><i></i><b class="num" id="n-run">{{ stats.running }}</b><span>Running</span></div>
+<div class="kpi soon"><i></i><b class="num" id="n-soon">0</b><span>Ending soon</span></div>
+<div class="kpi up"><i></i><b class="num" id="n-up">0</b><span>Time up</span></div></div>
+{% for z in zones %}{% if z.stations %}<section class="zone-block" data-zone="{{ z.kind }}">
+<div class="zone"><svg class="i"><use href="#i-{% if z.kind == 'PS5' %}pad{% elif z.kind == 'PC' %}pc{% elif z.kind == 'VR' %}vr{% else %}tri{% endif %}"/></svg><h2>{{ z.label }}</h2><span class="muted">{{ z.stations|length }} station{{ z.stations|length|pluralize }}</span></div>
+<div class="grid">
+{% for s in z.stations %}{% with c=s.cur %}
+{% if c %}
+<article class="card run" data-timer data-start="{{ c.started_at.isoformat }}"{% if c.expected_end_at %} data-end="{{ c.expected_end_at.isoformat }}"{% endif %}>
+<header class="top2"><div><strong>{{ s.code }}</strong><div class="muted">{{ c.wallet.display|default:"Walk-in" }} · {{ c.players }}P · ₹{{ c.hourly_rate|floatformat:"-2" }}/hr</div></div><span class="state">Running</span></header>
+<div class="live"><svg class="ring" viewBox="0 0 56 56"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24" stroke-dashoffset="0"/></svg>
+<div><div class="timer" data-readout>--:--:--</div><div class="muted">{% if c.mode == 'FIXED' %}Time left{% else %}Stopwatch · time played{% endif %} · since {{ c.started_at|time:"h:i A" }}</div></div></div>
+<div class="bill"><span class="muted">Total so far{% if c.snacks.all %} · {{ c.snacks.all|length }} snack{{ c.snacks.all|length|pluralize }}{% endif %}</span><strong class="num">₹{{ c.total|floatformat:"-2" }}</strong></div>
+<div class="acts">
+{% if c.mode == 'FIXED' %}<button class="ghost" hx-post="{% url 'extend' c.pk %}" hx-vals='{"m":"30"}' hx-target="#grid">+30 min</button><button class="ghost" hx-post="{% url 'extend' c.pk %}" hx-vals='{"m":"60"}' hx-target="#grid">+1 hr</button>{% endif %}
+<button type="button" class="ghost" onclick="openSnacks('{% url 'snack' c.pk %}','{{ s.code }}')">Add snacks</button><a class="btn" href="{% url 'checkout' c.pk %}">Checkout</a>
+<button type="button" class="linkbtn danger wide" onclick="askPin('{% url 'cancel' c.pk %}')">Cancel session</button></div>
+</article>
+{% else %}
+<article class="card avail">
+<header class="top2"><strong>{{ s.code }}</strong><span class="state">Available</span></header>
+<div class="free"><svg class="i"><use href="#i-{% if z.kind == 'PS5' %}pad{% elif z.kind == 'PC' %}pc{% elif z.kind == 'VR' %}vr{% else %}tri{% endif %}"/></svg><span>{% if z.minrate %}From ₹{{ z.minrate|floatformat:"-2" }}/hr{% else %}No rate set{% endif %}</span></div>
+<div class="acts"><button type="button" class="primary wide" data-url="{% url 'start' s.pk %}" data-code="{{ s.code }}" data-rates="{{ z.ratestr }}" onclick="openStart(this)">Start session</button></div>
+</article>
+{% endif %}{% endwith %}{% endfor %}</div></section>{% endif %}{% endfor %}

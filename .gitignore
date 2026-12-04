@@ -1,0 +1,11 @@
+.venv/
+.buildenv/
+__pycache__/
+**/db.sqlite3
+**/secret.key
+**/.clock
+**/vendor_private.pem
+**/license_register.csv
+Lobby-Production/build/
+Lobby-Production/dist/
+Lobby-Production/output/*.exe

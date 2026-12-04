@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}{% load lobby %}{% block title %}Broadcast{% endblock %}{% block content %}
+<div class="fit">
+<div class="toolbar"><div><h1>Broadcast</h1><p class="sub">Pick a message and a group, then tap Send for each gamer. Only gamers who agreed to offers appear.</p></div></div>
+<form method="get" class="panel" style="display:grid;gap:12px"><div class="inline">
+<a class="chip {% if key == 'tournament' and not custom %}on{% endif %}" href="?t=tournament" style="flex:0 0 auto">Tournament</a><a class="chip {% if key == 'offpeak' and not custom %}on{% endif %}" href="?t=offpeak" style="flex:0 0 auto">Off-peak deal</a>
+<select name="tag" style="flex:0 1 200px"><option value="">Everyone</option>{% for t in tags %}<option>{{ t }}</option>{% endfor %}</select></div>
+<textarea name="msg" style="min-height:64px" placeholder="Or write your own. Use {name} to add their first name.">{{ custom }}</textarea><div class="inline"><button class="primary" style="flex:0 0 auto">Preview and list</button><span class="muted" style="flex:1"><b style="color:var(--ink2)">Message:</b> {{ preview }}</span></div></form>
+<div class="panel grow"><div class="scroll"><table><thead><tr><th>Gamer</th><th class="hide-sm">Favorite</th><th></th></tr></thead><tbody>{% for g, link in rows %}<tr><td class="sm-name">{{ g.display }}<div class="muted num" style="font-weight:400">{{ g.phone|mask:user }}</div></td><td class="hide-sm">{% if g.tag %}<span class="tag">{{ g.tag }}</span>{% endif %}</td><td style="text-align:right"><a class="btn" style="padding:0 16px" href="{{ link }}" target="_blank">Send on WhatsApp</a></td></tr>
+{% empty %}<tr><td colspan="3" class="empty">No gamers match. Add gamers from the Gamers page.</td></tr>{% endfor %}</tbody></table></div>
+<div class="pager"><span class="muted num">{{ rows|length }} recipient{{ rows|length|pluralize }}</span></div></div></div>{% endblock %}

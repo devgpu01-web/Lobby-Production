@@ -1,0 +1,51 @@
+name: Build LobbySetup
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Lobby-Production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r app/requirements.txt pyinstaller
+
+      - name: Insert public key
+        env:
+          KEY: ${{ secrets.LOBBY_PUBLIC_KEY }}
+        run: python inject_key.py
+
+      - name: Download htmx for offline use
+        run: python app/tools/fetch_htmx.py
+
+      - name: Prepare database layout
+        working-directory: Lobby-Production/app
+        env:
+          LOBBY_DATA: ${{ runner.temp }}/builddata
+        run: python manage.py makemigrations core
+
+      - name: Pack the program
+        working-directory: Lobby-Production/app
+        run: pyinstaller --noconfirm --clean --name Lobby --onedir --console --collect-all django --collect-submodules core --collect-submodules config --hidden-import waitress --hidden-import openpyxl --hidden-import cryptography --add-data "core/templates;core/templates" --add-data "core/static;core/static" --add-data "core/migrations;core/migrations" --distpath ../dist --workpath ../build run_lobby.py
+
+      - name: Build installer
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.0.0 installer.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LobbySetup
+          path: Lobby-Production/output/LobbySetup.exe
