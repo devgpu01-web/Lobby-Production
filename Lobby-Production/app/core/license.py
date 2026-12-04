@@ -4,7 +4,7 @@ import base64, datetime, functools, hashlib, json, subprocess, sys, time, uuid
 from pathlib import Path
 from django.conf import settings
 
-PUBLIC_KEY_B64 = "CFhnv0vDUyNmNs0J2a7cGMMPe5ea6Dt2SXKmPq1VUp0="   # paste the output of tools/keygen.py here before building
+PUBLIC_KEY_B64 = "Q1/v11djuEZjCR5JSZ4V5Ei7byiSNXFhJytKP3sCeWU="   # paste the output of tools/keygen.py here before building
 
 def _run(cmd):
     try:
